@@ -1,0 +1,85 @@
+[
+  {
+    "role": "base",
+    "coordinate": "com.hierynomus:asn-one:0.6.0",
+    "name": "asn-one-0.6.0.jar",
+    "sha256": "e4f70fd92849b52240048b8ebace0c9a17d3bb7b9c882b3c7778cec3458495f5",
+    "url": "https://repo.maven.apache.org/maven2/com/hierynomus/asn-one/0.6.0/asn-one-0.6.0.jar"
+  },
+  {
+    "role": "base",
+    "coordinate": "org.bouncycastle:bcprov-jdk18on:1.75",
+    "name": "bcprov-jdk18on-1.75.jar",
+    "sha256": "7f24018e9212dbda61c69212f8d7b1524c28efb978f10df590df3b4ccac47bd5",
+    "url": "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.75/bcprov-jdk18on-1.75.jar"
+  },
+  {
+    "role": "base",
+    "coordinate": "net.engio:mbassador:1.3.0",
+    "name": "mbassador-1.3.0.jar",
+    "sha256": "f065031a490c88c9b20d34f3c9c4eb6e0dffe329c090788c383574e1ac7c6bba",
+    "url": "https://repo.maven.apache.org/maven2/net/engio/mbassador/1.3.0/mbassador-1.3.0.jar"
+  },
+  {
+    "role": "base",
+    "coordinate": "org.slf4j:slf4j-api:2.0.9",
+    "name": "slf4j-api-2.0.9.jar",
+    "sha256": "0818930dc8d7debb403204611691da58e49d42c50b6ffcfdce02dadb7c3c2b6c",
+    "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar"
+  },
+  {
+    "role": "base",
+    "coordinate": "com.hierynomus:smbj:0.13.0",
+    "name": "smbj-0.13.0.jar",
+    "sha256": "d9a2fb2585ec2f62d2689b894e0b98f30ac694d3da18509dbd99ed60959ab093",
+    "url": "https://repo.maven.apache.org/maven2/com/hierynomus/smbj/0.13.0/smbj-0.13.0.jar"
+  },
+  {
+    "role": "rpc",
+    "coordinate": "com.rapid7.client:dcerpc:0.12.13",
+    "name": "dcerpc-0.12.13.jar",
+    "sha256": "ea3f970d4b6f5bedbca843551b9c4fe250de34942aa02e02a7f957a402f5cbb8",
+    "url": "https://repo.maven.apache.org/maven2/com/rapid7/client/dcerpc/0.12.13/dcerpc-0.12.13.jar"
+  },
+  {
+    "role": "rpc",
+    "coordinate": "commons-io:commons-io:2.18.0",
+    "name": "commons-io-2.18.0.jar",
+    "sha256": "f3ca0f8d63c40e23a56d54101c60d5edee136b42d84bfb85bc7963093109cf8b",
+    "url": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.jar"
+  },
+  {
+    "role": "rpc",
+    "coordinate": "org.apache.commons:commons-lang3:3.18.0",
+    "name": "commons-lang3-3.18.0.jar",
+    "sha256": "4eeeae8d20c078abb64b015ec158add383ac581571cddc45c68f0c9ae0230720",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar"
+  },
+  {
+    "role": "rpc",
+    "coordinate": "com.google.guava:failureaccess:1.0.3",
+    "name": "failureaccess-1.0.3.jar",
+    "sha256": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",
+    "url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar"
+  },
+  {
+    "role": "rpc",
+    "coordinate": "com.google.guava:guava:33.4.8-android",
+    "name": "guava-33.4.8-android.jar",
+    "sha256": "a1f8a4bafe5a77232d333356843e194599b30837574a7f4be1063daaaaab102c",
+    "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.8-android/guava-33.4.8-android.jar"
+  },
+  {
+    "role": "notice",
+    "coordinate": "com.rapid7.client:dcerpc:0.12.13:sources",
+    "name": "dcerpc-0.12.13-sources.jar",
+    "sha256": "3cb0e8db37ee753b63fed17306519a64cb585f94af30fbb760de0d737cc41a03",
+    "url": "https://repo.maven.apache.org/maven2/com/rapid7/client/dcerpc/0.12.13/dcerpc-0.12.13-sources.jar"
+  },
+  {
+    "role": "go",
+    "name": "rclone-v1.76.0.zip",
+    "url": "https://proxy.golang.org/github.com/rclone/rclone/@v/v1.76.0.zip",
+    "sha256": "a816befe2ce61320053bc88207ed2cdc1f12c668df3d037f2f08b5942113d5e9"
+  }
+]

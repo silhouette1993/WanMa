@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dsh.nascache.portable" android:versionCode="216" android:versionName="2.0.0">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+ <queries><package android:name="com.example.appui"/></queries>
+ <application android:label="玩吗" android:extractNativeLibs="true" android:icon="@drawable/mark" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:supportsRtl="true">
+  <activity android:name="com.dsh.nascache.Entry204" android:exported="true" android:taskAffinity="com.dsh.nascache.portable.entry" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <service android:name="com.dsh.nascache.Transfer" android:foregroundServiceType="dataSync" android:exported="false"/>
+  <provider android:name="com.dsh.nascache.NasProvider" android:authorities="com.dsh.nascache.portable.documents" android:grantUriPermissions="true" android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"><intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter></provider>
+ <receiver android:name="com.dsh.nascache.MountProvider$Start212" android:exported="true" android:permission="android.permission.DUMP"><intent-filter><action android:name="com.dsh.nascache.portable.MOUNT"/></intent-filter></receiver><provider android:name="com.dsh.nascache.GameFile208" android:authorities="com.dsh.nascache.portable.game" android:exported="false" android:grantUriPermissions="true"/><activity android:name="com.dsh.nascache.MainActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="screenLayout|screenSize|smallestScreenSize|orientation|keyboardHidden|density|uiMode"/><provider android:name="com.dsh.nascache.MountProvider" android:authorities="com.dsh.nascache.portable.start" android:permission="android.permission.DUMP" android:exported="true"/><activity android:name="com.dsh.nascache.Setup200" android:taskAffinity="com.dsh.nascache.portable.config" android:exported="false" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize"/><activity android:name="com.dsh.nascache.Upper204" android:exported="false" android:taskAffinity="com.dsh.nascache.portable.upper" android:excludeFromRecents="true" android:configChanges="screenSize|orientation|density|uiMode|screenLayout|smallestScreenSize"/></application>
+</manifest>
+
