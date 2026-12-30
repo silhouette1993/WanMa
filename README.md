@@ -4,7 +4,9 @@
 
 ![玩吗在双屏掌机上刷新游戏平台的界面示意](docs/dual-screen.png)
 
-**2.0.0 · 通用标准版 · 216**　[下载 APK](https://github.com/silhouette1993/WanMa/releases/download/v2.0.0/WanMa-2.0.0-216.apk)　[使用说明](USAGE.md)　[预告片](https://github.com/silhouette1993/WanMa/releases/download/v2.0.0/WanMa-2.0.0-Trailer.mp4)　[所有附件](https://github.com/silhouette1993/WanMa/releases/tag/v2.0.0)
+**2.0.0 · 通用标准版 · 216**　[下载 APK](https://github.com/silhouette1993/WanMa/releases/download/v2.0.0/WanMa-2.0.0-216.apk)　[使用说明](USAGE.md)　[预告片 · 无旁白](https://github.com/silhouette1993/WanMa/releases/download/v2.0.0/WanMa-2.0.0-Trailer.mp4)　[所有附件](https://github.com/silhouette1993/WanMa/releases/tag/v2.0.0)
+
+> **内置皎月连组件的版本将在取得官方授权后发布。** 当前公开版不含该组件。在家可通过局域网直连。在外使用皎月连时，请先在家里的电脑或 NAS 安装服务端，在掌机上安装客户端，连上主机后再打开「玩吗」。
 
 | 场景 | 用法 |
 | --- | --- |
