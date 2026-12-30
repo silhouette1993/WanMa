@@ -2,7 +2,7 @@
 
 把家里的 SMB 游戏库映射为 Android 掌机上的只读目录，让支持本地目录的前端也能扫描和加载游戏。常玩的游戏下载到机身或存储卡，离线也能玩。
 
-![玩吗在双屏掌机上刷新游戏平台的界面示意](docs/dual-screen.png)
+![玩吗双屏示意，上屏显示连接状态，下屏勾选 GB 和 PS2 刷新平台](https://raw.githubusercontent.com/silhouette1993/WanMa/0fb24f159efc9f9f3fb39f3e4ad6ace826671b56/docs/dual-screen.png)
 
 **2.0.0 · 通用标准版 · 216**　[下载 APK](https://github.com/silhouette1993/WanMa/releases/download/v2.0.0/WanMa-2.0.0-216.apk)　[使用说明](USAGE.md)　[预告片 · 无旁白](https://github.com/silhouette1993/WanMa/releases/download/v2.0.0/WanMa-2.0.0-Trailer.mp4)　[所有附件](https://github.com/silhouette1993/WanMa/releases/tag/v2.0.0)
 
