@@ -160,7 +160,7 @@ final class Second200 implements DisplayManager.DisplayListener {
       hint=host.mapped217?"先试 WanMa 下的一个小平台。":host.hasScript217?"每次开机联网后，用 Root 入口运行。":"升级后重新保存，再用系统入口运行。";
      }
      if(step==2&&!host.pickingFolder){title="浏览游戏库";hint="在下屏查看游戏目录。";}
-     if(step==3&&host.prime217){title="分批准备首次扫描";hint="先勾一个小平台，只准备文件列表。";}
+     if(step==3&&host.prime217){title=host.lite220?"省流首扫":"完整目录索引";hint=host.lite220?"暂时跳过部分配图。恢复目录后，前端可能仍需补图。":"默认保留配图。首次建议在局域网分批扫描。";}
      keys=new String[]{"连接硬盘","选择目录","前端读取"};
      values=new String[]{live||step==2?"已连接":step==1?"填写中":saved?"已保存":"待连接",host.pickingFolder?"选择中":step==1?"待选择":saved?"已选择":"待选择",live?"已就绪":host.mapped217?"已挂载":host.hasScript217?"待运行":"待设置"};
     }

@@ -229,7 +229,8 @@ func change217(c *net.UnixConn, uid uint32, prefix string, op byte) byte {
 	active217 = address217{req.To, req.Next, req.Bind}
 	return 0
 }
-func batch217(c *net.UnixConn, prime bool) {
+func batch217(c *net.UnixConn, op byte) {
+	prime := op == 14
 	var n uint16
 	if binary.Read(c, binary.BigEndian, &n) != nil || n == 0 || n > 512 {
 		return
@@ -253,18 +254,41 @@ func batch217(c *net.UnixConn, prime bool) {
 		}
 	}
 	var count uint16
+	var dirs, files, skipped uint32
+	ctx, cancel := context.WithTimeout(context.Background(), 110*time.Second)
+	defer cancel()
 	for _, h := range hashes {
+		if ctx.Err() != nil {
+			break
+		}
 		name, ok := index[h]
 		if !ok {
 			continue
 		}
 		delete(index, h)
+		if op == 15 || op == 16 {
+			var held uint32
+			d, f, e := vfs.Index220(ctx, name, op == 16, &held)
+			if e == nil {
+				skipped += held
+				dirs += d
+				files += f
+				count++
+			}
+			continue
+		}
 		if refresh(name, !prime) || (!prime && verifiedEmpty(name)) {
 			count++
 		}
 	}
 	c.SetWriteDeadline(time.Now().Add(time.Second))
 	_ = binary.Write(c, binary.BigEndian, count)
+	if op == 15 || op == 16 {
+		_ = binary.Write(c, binary.BigEndian, [2]uint32{dirs, files})
+		if op == 16 {
+			_ = binary.Write(c, binary.BigEndian, skipped)
+		}
+	}
 }
 func control(c *net.UnixConn, key string, uid uint32, prefix string) {
 	defer c.Close()
@@ -273,8 +297,8 @@ func control(c *net.UnixConn, key string, uid uint32, prefix string) {
 	if _, err := io.ReadFull(c, b); err != nil || string(b[:64]) != key {
 		return
 	}
-	if b[64] == 13 || b[64] == 14 {
-		batch217(c, b[64] == 14)
+	if b[64] == 13 || b[64] == 14 || b[64] == 15 || b[64] == 16 {
+		batch217(c, b[64])
 		return
 	}
 	if b[64] == 11 || b[64] == 12 {
@@ -405,6 +429,6 @@ func main() {
 	vfscache.Configure208(base, p.Share+"/"+p.Folder, uid)
 	active217 = address217{p.Host, p.Port, p.VPN}
 	go serve(l, uid, p.Key, p.Share+"/"+p.Folder+"/")
-	os.Args = []string{"yd", "mount2", fmt.Sprintf("yd:%s/%s", p.Share, p.Folder), point, "--config", os.DevNull, "--read-only", "--allow-other", "--uid", "1023", "--gid", "1023", "--umask", "000", "--dir-perms", "0777", "--file-perms", "0666", "--cache-dir", base, "--devname", "WanMa-" + p.Key, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--vfs-cache-max-age", "72h", "--vfs-cache-poll-interval", "5m", "--buffer-size", "128k", "--vfs-read-chunk-size", "128k", "--vfs-read-chunk-size-limit", "16M", "--dir-cache-time", "30m", "--poll-interval", "0", "--contimeout", "15s", "--timeout", "60s", "--retries", "1", "--low-level-retries", "2", "--exclude", "*.downloading", "--exclude", "*.part", "--exclude", "*.tmp", "--exclude", "*.aria2", "--exclude", "*.crdownload", "--exclude", "Thumbs.db", "--exclude", ".DS_Store"}
+	os.Args = []string{"yd", "mount2", fmt.Sprintf("yd:%s/%s", p.Share, p.Folder), point, "--config", os.DevNull, "--read-only", "--allow-other", "--uid", "1023", "--gid", "1023", "--umask", "000", "--dir-perms", "0777", "--file-perms", "0666", "--cache-dir", base, "--devname", "WanMa-" + p.Key, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--vfs-cache-max-age", "72h", "--vfs-cache-poll-interval", "5m", "--max-read-ahead", "16k", "--buffer-size", "0", "--vfs-read-chunk-size", "128k", "--vfs-read-chunk-size-limit", "16M", "--dir-cache-time", "30m", "--poll-interval", "0", "--contimeout", "15s", "--timeout", "60s", "--retries", "1", "--low-level-retries", "2", "--exclude", "*.downloading", "--exclude", "*.part", "--exclude", "*.tmp", "--exclude", "*.aria2", "--exclude", "*.crdownload", "--exclude", "Thumbs.db", "--exclude", ".DS_Store"}
 	cmd.Main()
 }

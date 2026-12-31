@@ -19,14 +19,19 @@ final class Route217 {
   if(remote&&Tunnel200.NATIVE)return Tunnel200.profileId(c);
   return (remote?"ext-":"lan-")+UUID.randomUUID();
  }
- static int batch(Hub h,List<String> items,boolean prime)throws Exception{
+ static int[] batch(Hub h,List<String> items,boolean prime,boolean lite)throws Exception{
+  if(lite&&!prime)throw new IOException();
   if(items.isEmpty()||items.size()>512)throw new Path204.Problem("每次最多选择 512 个平台，请分批处理。");
   try(LocalSocket s=MountProvider.connect("refresh200")){
    DataOutputStream o=new DataOutputStream(s.getOutputStream());
-   o.writeBytes(Plan200.key(h.id));o.writeByte(prime?14:13);o.writeShort(items.size());
+   o.writeBytes(Plan200.key(h.id));if(prime)s.setSoTimeout(135000);o.writeByte(lite?16:prime?15:13);o.writeShort(items.size());
    MessageDigest hash=MessageDigest.getInstance("SHA-256");
    for(String n:items)o.write(hash.digest(n.getBytes("UTF-8")));
-   o.flush();return new DataInputStream(s.getInputStream()).readUnsignedShort();
+   o.flush();DataInputStream in=new DataInputStream(s.getInputStream());
+   int completed=in.readUnsignedShort(),dirs=prime?in.readInt():0,files=prime?in.readInt():0;
+   if(completed>items.size()||dirs<0||files<0||prime&&dirs<completed)throw new IOException();
+   int skipped=lite?in.readInt():0;if(skipped<0)throw new IOException();
+   return new int[]{completed,dirs,files,skipped};
   }
  }
  static void request(LocalSocket s,Hub from,Hub to)throws Exception{

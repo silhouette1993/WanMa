@@ -29,10 +29,18 @@ public final class Upper204 extends Activity {
   Upper204 a=s.upper;s.upper=null;
   if(a!=null&&!a.isFinishing()){a.finishAndRemoveTask();Entry204.afterClose(a);}
  }
+ private Activity controls219(){return source!=null&&visible.get()==source?source.owner:null;}
+ @Override public boolean dispatchKeyEvent(KeyEvent e){
+  return Entry204.upperKey219(controls219(),e)||super.dispatchKeyEvent(e);
+ }
+ @Override public void onBackPressed(){
+  Activity a=controls219();
+  if(a!=null&&!a.isFinishing()&&!a.isDestroyed()&&a.hasWindowFocus())a.onBackPressed();
+ }
  protected void onCreate(Bundle b){
   super.onCreate(b);
   Entry204.prepareWindow(this,(getResources().getConfiguration().uiMode&48)==32?0xff17182c:0xffeef1ff);
-  getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_SECURE|WindowManager.LayoutParams.FLAG_FULLSCREEN);
+  Entry204.upperWindow219(this);
   source=visible.get();
   if(source==null||!source.started||source.owner.isFinishing()||source.owner.isDestroyed()||
     getWindowManager().getDefaultDisplay().getDisplayId()!=0){finish();return;}

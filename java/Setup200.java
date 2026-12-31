@@ -19,8 +19,17 @@ public final class Setup200 extends Activity {
  final Motion217 surface217=new Motion217();
  protected void onStart(){super.onStart();if(second==null)second=new Second200(this);second.start();}
  protected void onStop(){if(second!=null)second.stop();confirmed=false;super.onStop();}
+ // A system script picker can run entirely on the other display.
+ // Recheck the local mount on return, without discarding a form in progress.
+ @Override public void onWindowFocusChanged(boolean focused){
+  super.onWindowFocusChanged(focused);
+  if(focused&&state==0&&!busy&&linkButton!=null&&page!=null&&!isFinishing()&&!isDestroyed()){
+   Hub h=Hub.current;
+   if(h!=null&&mapped217!=MountAccess.consistent(this,h))home();
+  }
+ }
  void setReady(boolean ready){confirmed=ready;if(second!=null)second.sync();}
- boolean remote,prime217,hasScript217,mapped217;
+ boolean remote,prime217,hasScript217,mapped217,lite220;
  LinearLayout page,body;
  TextView note;
  EditText host,share,user,pass;
@@ -187,8 +196,8 @@ public final class Setup200 extends Activity {
  }
  public void onBackPressed(){if(busy){say("正在处理，请稍候");return;}if(state==0)finish();else home();}
  void home(){
-  if(pass!=null)pass.setText("");prime217=false;hasScript217=false;mapped217=false;confirmed=false;
-  candidate=null;script=null;exportTarget=null;previousId=null;linkButton=null;pass=null;host=null;share=null;user=null;
+  if(pass!=null)pass.setText("");prime217=false;lite220=false;hasScript217=false;mapped217=false;confirmed=false;
+  start220=null;candidate=null;script=null;exportTarget=null;previousId=null;linkButton=null;pass=null;host=null;share=null;user=null;
   Hub h=Hub.get(this);
   if(h==null){
    screen(0,"想在哪儿玩？","首次大规模扫描建议在家用局域网。先连接硬盘，再选择能看到各平台的那一层。",true);
@@ -217,7 +226,7 @@ public final class Setup200 extends Activity {
   text(b,"首次扫描可能很慢。请先用局域网，在前端选 WanMa 下的一个小平台。",14,MUTE,false);
   if(hasScript217)text(b,"当前脚本   "+last,13,TEAL,true);
   if(!hasScript217)save211=button(b,"保存启动脚本 nas.sh",true,()->build(h,false));
-  button(b,mapped217?"首次扫描准备":"检查游戏目录",true,()->{if(mapped217)platforms(h,true);else check(h);});
+  button(b,mapped217?"首次扫描准备":"检查游戏目录",true,()->{if(MountAccess.consistent(this,h))platforms(h,true);else check(h);});
   LinearLayout r=row(b);button(r,"增删后刷新",false,()->refresh(h));button(r,"脚本怎么用",false,this::instructions);
   if(hasScript217)save211=button(b,"重新保存 nas.sh",false,()->build(h,false));
   button(b,"复制本地目录路径",false,()->{
@@ -475,32 +484,63 @@ public final class Setup200 extends Activity {
    guard(h);if(MountProvider.command(h,6,null)!=0)throw new IOException();
    List<String> dirs=new ArrayList<>();try(NetShare s=h.login.open()){for(NetShare.Entry e:s.list(h.base))if(e.directory&&Plan200.part(e.name))dirs.add(e.name);}
    Collections.sort(dirs);return ()->{
-    prime217=prime;setReady(Mounted.live());screen(3,prime?"首次扫描准备":"增删后刷新",prime?
-    "建议在局域网只勾一个较小的平台。先读取这一层的文件名，完成后再到游戏前端扫描。":
+    lite220=false;prime217=prime;setReady(Mounted.live());screen(3,prime?"首次扫描准备":"增删后刷新",prime?
+    "建议在局域网只勾一个较小的平台。先建立本机目录索引，完成后再到游戏前端扫描。":
     "新增、删除或改名后，勾选改过的平台，可多选。移除整个平台后请在前端复扫原来源。",false);
     LinearLayout l=card("可选平台   ·   "+dirs.size());ArrayList<String> selected=new ArrayList<>();
-    text(l,prime?"例如先选 GB。这里只准备目录，不会下载游戏或自动让前端收录。":"例如 GBA 和 PS2 都加了游戏，就勾这两个。只改一个，不必刷新全库。",14,MUTE,false);
-    Button go=button(l,prime?"准备选中平台":"刷新选中平台",true,()->{if(selected.isEmpty())say("请先勾选平台");else runRefresh(h,new ArrayList<>(selected),prime);});
+    if(prime){
+     CheckBox toggle=new CheckBox(this);styleCheck(toggle);
+     toggle.setText("省流首扫   ·   暂不加载配套图片");toggle.setTextColor(INK);put(l,toggle,5);
+     text(l,"默认保留封面，建议在局域网首次扫描。勾选后暂时跳过部分天马配图，保留游戏和文字。以后可取消勾选并为同一平台恢复完整目录，但有些前端复扫也不会补图。想保留封面请勿勾选。",14,MUTE,false);
+     toggle.setOnCheckedChangeListener((v,on)->{
+      lite220=on;toggle.setTextColor(on?TEAL:INK);
+      toggle.setText(on?"已选省流首扫   ·   部分图片暂不显示":"省流首扫   ·   暂不加载配套图片");
+      if(second!=null)second.sync();
+      if(start220!=null)start220.setText(label220(prime,selected.size()));
+     });
+    }else text(l,"勾选新增、删除或改名的平台。要恢复省流首扫跳过的图片，请到「首次扫描准备」建立完整索引。",14,MUTE,false);
+    Button go=button(l,label220(prime,0),true,()->{
+     if(selected.isEmpty()){say("请先勾选平台");return;}
+     ArrayList<String> targets=new ArrayList<>(selected);
+     if(!prime||!lite220){runRefresh(h,targets,prime,false);return;}
+     new Dialog211(this).setTitle("省流首扫 · "+targets.size()+" 个平台")
+      .setMessage("需要封面？请取消，使用完整索引。\n\n省流只暂时隐藏部分天马封面和预览图。游戏和文字可读，硬盘文件不会删除。\n\n"+RESTORE220)
+      .setPositiveButton("确认省流首扫",(d,w)->runRefresh(h,targets,true,true)).setNegativeButton("取消",null).show();
+    });start220=go;
     for(String name:dirs){
      CheckBox b=new CheckBox(this);b.setText(name);b.setTextColor(INK);styleCheck(b);put(l,b,7);
-     b.setOnCheckedChangeListener((v,on)->{b.setText(on?"已选   ·   "+name:name);b.setTextColor(on?TEAL:INK);if(on)selected.add(name);else selected.remove(name);go.setText((prime?"准备选中平台":"刷新选中平台")+"  ·  "+selected.size());});
+     b.setOnCheckedChangeListener((v,on)->{b.setText(on?"已选   ·   "+name:name);b.setTextColor(on?TEAL:INK);if(on)selected.add(name);else selected.remove(name);go.setText(label220(prime,selected.size()));});
     }
-    if(dirs.size()>4)button(l,prime?"开始准备":"开始刷新",true,go::performClick);
-    if(!prime)button(l,"刷新全部平台",false,()->new Dialog211(this).setTitle("刷新整个游戏库？").setMessage("将逐层读取所有目录，大库可能耗时较长。建议在局域网进行。").setPositiveButton("刷新全部",(d,w)->runRefresh(h,new ArrayList<>(),false)).setNegativeButton("取消",null).show());
+    if(dirs.size()>4)button(l,prime?"按上方选项建立索引":"开始刷新",true,go::performClick);
+    if(!prime)button(l,"刷新全部平台",false,()->new Dialog211(this).setTitle("刷新整个游戏库？").setMessage("将逐层读取所有目录，大库可能耗时较长。建议在局域网进行。").setPositiveButton("刷新全部",(d,w)->runRefresh(h,new ArrayList<>(),false,false)).setNegativeButton("取消",null).show());
     button(l,"返回",false,this::home);
    };
   });
  }
- void runRefresh(Hub h,List<String> items,boolean prime){
-  task(prime?"正在读取平台目录…":"正在更新 WanMa…","目录更新未完成，请检查连接，分批重试",()->{
+ private Button start220;
+ private static final String ART220="请在前端刷新本地素材。普通复扫可能不会补图。重建来源可能丢失收藏和资料，请先备份，切勿删除游戏文件。";
+ private static final String RESTORE220="恢复时，回到「首次扫描准备」，取消省流，选同一平台，点「完整索引 / 恢复目录」。\n"+ART220;
+ String label220(boolean prime,int n){
+  return (prime?(lite220?"开始省流首扫":"完整索引 / 恢复目录"):"刷新选中平台")+(n>0?"  ·  "+n:"");
+ }
+ void runRefresh(Hub h,List<String> items,boolean prime,boolean lite){
+  task(prime?"正在建立本机目录索引，请保持网络连接…":"正在更新 WanMa…","目录更新未完成，请检查连接，分批重试",()->{
    long start=SystemClock.elapsedRealtime();
    guard(h);if(!MountAccess.consistent(this,h))throw new IOException();
-   int n=0;if(items.isEmpty()){if(prime||MountProvider.command(h,0,null)!=0)throw new IOException();}
-   else n=Route217.batch(h,items,prime);
-   String tip=items.isEmpty()?"全部目录已刷新":(prime?"已准备 ":"已刷新 ")+n+" / "+items.size()+" 个平台";
-   String elapsed=String.format(Locale.ROOT,"目录耗时 %.1f 秒",(SystemClock.elapsedRealtime()-start)/1000.0);
+   int n=0;int[] stats={0,0,0,0};if(items.isEmpty()){if(prime||MountProvider.command(h,0,null)!=0)throw new IOException();}
+   else{stats=Route217.batch(h,items,prime,lite);n=stats[0];}
+   String tip=items.isEmpty()?"全部目录已刷新":(lite?"省流首扫 ":prime?"完整索引 ":"已刷新 ")+n+" / "+items.size()+" 个平台";
+   String elapsed=(prime?"本机目录索引   ·   "+stats[1]+" 个目录，"+stats[2]+" 个文件\n":"")+String.format(Locale.ROOT,"目录耗时 %.1f 秒",(SystemClock.elapsedRealtime()-start)/1000.0);
    boolean ok=n==items.size();
-   return ()->{home();setReady(ok);new Dialog211(this).setTitle(tip).setMessage(elapsed+"\n\n"+(!ok?"部分平台没有更新。请核对网络和目录，分批重试。":prime?"现在到游戏前端，选择内部存储 / WanMa 下对应的平台扫描。若已添加整个 WanMa，请复扫原来源，避免重复添加。":"现在到游戏前端重新扫描对应来源。这里不改动硬盘上的游戏。")).setPositiveButton("知道了",null).show();};
+   boolean canRestore=lite&&stats[3]>0;
+   final String info=lite?(stats[3]==0?"未找到可跳过的天马图片，仍按完整目录显示。":"暂时跳过 "+stats[3]+" 张图片。索引约 30 分钟后按需更新，重启后不再生效。")+"\n请现在到前端扫描所选平台。\n\n"+RESTORE220:
+     prime?"完整目录已就绪。请到游戏前端扫描所选平台。\n\n之前用过省流首扫？"+ART220:"现在到游戏前端复扫对应来源。硬盘上的游戏保持原样。";
+   return ()->{home();setReady(ok);
+    Dialog211 dialog=new Dialog211(this).setTitle(tip).setMessage(elapsed+"\n\n"+(ok?info:"部分平台没有完成，请核对网络后分批重试。"+(lite?RESTORE220:"")));
+    dialog.setPositiveButton("知道了",null);
+    if(canRestore)dialog.setNegativeButton("立即恢复完整目录",(d,w)->runRefresh(h,items,true,false));
+    dialog.show();
+   };
   });
  }
 }

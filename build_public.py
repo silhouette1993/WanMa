@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 
 HERE=Path(__file__).resolve().parent
 LOCK=json.loads((HERE/'dependencies.lock.json').read_text('utf-8-sig'))
-HOOKS=['duo_evict.go','duo_grant_api.go','vfscache/duo_evict.go','vfscache/duo_grant_linux.go','vfscache/duo_grant_policy.go','vfscache/duo_linux.go']
+HOOKS=['index218.go','duo_evict.go','duo_grant_api.go','vfscache/duo_evict.go','vfscache/duo_grant_linux.go','vfscache/duo_grant_policy.go','vfscache/duo_linux.go']
 def require(condition,reason):
     if not condition: raise ValueError(reason)
 def digest(path):
