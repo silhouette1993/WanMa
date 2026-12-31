@@ -105,6 +105,7 @@ public final class MainActivity extends Activity{
  }
  void connect(){if(readyToConfigure()){retryOnReturn=true;Portable208.setup(this);}}
  void openVpn(){if(readyToConfigure()){retryOnReturn=true;Portable208.link(this);}}
+ void switch217(){if(!readyToConfigure())return;if(hub==null){connect();return;}retryOnReturn=true;Portable208.open(this,new Intent(this,Setup200.class).putExtra("route217",true));}
  void refreshScope(){
   if(!readyToConfigure())return;
   if(hub==null){connect();return;}
@@ -156,8 +157,11 @@ public final class MainActivity extends Activity{
   }
   return null;
  }
+ final Motion217 local217=new Motion217(),other217=new Motion217();
+ int lastTab217=-1,move217;
+ String lastPath217="";
  void movePanel(View content,boolean external){
-  if(!external){panels.move(content,false);return;}
+  if(!external){local217.panel(panels,this,content,false,move217);return;}
   FrameLayout gate=new FrameLayout(content.getContext()){
    int epoch;boolean blocked;
    @Override public boolean dispatchTouchEvent(MotionEvent e){
@@ -172,7 +176,7 @@ public final class MainActivity extends Activity{
     return blocked||super.dispatchTouchEvent(e);
    }
   };
-  gate.addView(content,-1,-1);panels.move(gate,true);
+  gate.addView(content,-1,-1);other217.panel(panels,this,gate,true,move217);
   modalSurface=new java.lang.ref.WeakReference<>(gate);shadePanel();
  }
  java.lang.ref.WeakReference<FrameLayout> modalSurface;
@@ -213,7 +217,7 @@ public final class MainActivity extends Activity{
   LinearLayout v=line(this,false);pad(v,22,12);ScrollView sc=new ScrollView(this);sc.addView(v);
   AlertDialog d=new AlertDialog.Builder(this).setTitle("如何开始游戏？").setView(sc).setNegativeButton("关闭",null).create();
   v.addView(label(this,"联网玩",17,INK,true));gap(v,5);
-  v.addView(label(this,"连接 NAS 后，可以选择游戏直接交给兼容的模拟器。使用游戏前端时，可在连接设置保存 nas.sh，挂载后添加内部存储下的 WanMa 文件夹。",14,SUB,false));gap(v,9);
+  v.addView(label(this,"先选局域网或皎月连，登录共享硬盘。浏览和下载无需 Root。用游戏前端时，保存本机脚本，每次开机联网后运行一次。首扫建议在局域网分平台进行。",14,SUB,false));gap(v,9);
   TextView mount=button(this,"查看挂载步骤",false,()->{d.dismiss();mountInfo();});
   icon(mount,"cloud",TEAL,19);v.addView(mount);gap(v,16);
   v.addView(label(this,"离线玩",17,INK,true));gap(v,5);
@@ -223,7 +227,7 @@ public final class MainActivity extends Activity{
  }
  void mountInfo(){
   showStyled(new AlertDialog.Builder(this).setTitle("在游戏前端添加目录")
-    .setMessage("在「连接设置」选择共享文件夹，保存启动脚本。\n\n每次开机连接网络后，以 Root 身份运行一次本版本的 nas.sh。在游戏前端添加内部存储下的 WanMa 目录。\n\n"+Path204.ABS+"\n\n此目录只读，存档请选择本机其他目录。未使用脚本时，仍可在本应用内下载或免 Root 直读。")
+    .setMessage("在「连接设置」选择共享文件夹，保存启动脚本。\n\n每次开机连接网络后，以 Root 身份运行一次本版本的 nas.sh。首次扫描可能很慢，建议在局域网先添加 WanMa 下的一个小平台。已添加整个 WanMa 时不要重复添加子目录。\n\n"+Path204.ABS+"\n\n此目录只读，存档请选择本机其他目录。未使用脚本时，仍可在本应用内下载或免 Root 直读。")
     .setNegativeButton("关闭",null)
     .setNeutralButton("复制目录",(d,k)->{getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("游戏目录",Path204.ABS));toast("已复制目录");})
     .setPositiveButton("连接设置",(d,k)->connect()).create());
@@ -247,6 +251,8 @@ public final class MainActivity extends Activity{
   int focusAt=cursor>=0?cursor:pos, offset=0;
   if(list!=null&&focusAt>=pos&&focusAt<pos+list.getChildCount())
    offset=list.getChildAt(focusAt-pos).getTop()-list.getListPaddingTop();
+  move217=lastTab217<0?0:tab!=lastTab217?(tab>lastTab217?1:-1):tab==0&&!path.equals(lastPath217)?(path.length()>lastPath217.length()?1:-1):0;
+  lastTab217=tab;lastPath217=path;
   Context second=dual?panels.other.getContext():this;
   if(dual)movePanel(dashboard(panels.upper?this:second),!panels.upper);else usage=null;
   movePanel(browser(dual&&panels.upper?second:this,dual),dual&&panels.upper);
@@ -429,6 +435,7 @@ public final class MainActivity extends Activity{
   selectAll216=remove216=save216=summary216=null;
   LinearLayout v=line(c,false);v.setBackground(ConsoleArt.paper(false));pad(v,14,10);
   LinearLayout nav=line(c,true);flex(nav,single(c,dual?"游戏库":"玩吗",20,INK,true),43);
+  if(hub!=null&&c.getResources().getConfiguration().screenWidthDp>=500){nav.addView(button(c,"切换连接方式",false,this::switch217));gap(nav,6);}
   nav.addView(setup211=button(c,hub==null?"连接 NAS":"连接设置",hub==null,this::connect));gap(nav,6);nav.addView(button(c,"更多",false,this::more));v.addView(nav);gap(v,7);
   LinearLayout tabs=line(c,true);for(int n=0;n<3;n++){int k=n;if(n>0)gap(tabs,6);TextView tabBtn=button(c,TABS[n],tab==n,()->choose(k));icon(tabBtn,new String[]{"cloud","clock","library"}[k],tab==n?CARD:TEAL,18);flex(tabs,tabBtn,42);}v.addView(tabs);gap(v,8);
   LinearLayout row=line(c,true);
@@ -483,7 +490,7 @@ public final class MainActivity extends Activity{
     empty.addView(actions,new LinearLayout.LayoutParams(-2,-2));
    }
    if(initial){
-    empty.addView(centeredLabel(c,"家里用局域网，在外用远程连接。下载和直读无需 Root。",14,SUB,false));gap(empty,14);
+    empty.addView(centeredLabel(c,"在家连局域网，在外先连皎月连。首次大库扫描建议在家分批进行。",14,SUB,false));gap(empty,14);
     empty.addView(button(c,"连接我的硬盘",true,this::connect),new LinearLayout.LayoutParams(-2,-2));
    }
    if(tab==2&&!busy&&filter.isEmpty())empty.addView(button(c,fail?"重新选择下载目录":"选择下载目录",fail,this::folder));flex(v,empty,0);
@@ -1012,7 +1019,7 @@ public final class MainActivity extends Activity{
   }
   Settings ui=new Settings();
   ui.section("下载与游戏库");
-  ui.item("refresh","刷新平台","更新选中的平台或全部目录，完成后在游戏前端重新扫描",this::refreshScope);
+  ui.item("refresh","刷新平台","仅在增删改名后勾选变动平台，再到前端复扫",this::refreshScope);
   ui.item("sort","筛选新增游戏","目录内刷新 · L3 只看新增 · R3 按时间排序",()->dialog("查找新增游戏","首次打开平台目录时记录文件名摘要。下次刷新时，可按 L3 或点击「新增」只看新文件，不读取游戏正文。再次刷新将以上次结果为准。\n\n改名视作新增，原名覆盖不算新增。单目录超过 5000 项时仅支持排序。此功能不触发游戏前端重新扫描。"));
   ui.item("folder","选择保存目录（可选 TF 卡）",destination(),this::folder);
   ui.item("download","使用默认下载目录",tree.isEmpty()?"正在使用默认目录":"Download/玩吗游戏库",()->{
@@ -1029,6 +1036,7 @@ public final class MainActivity extends Activity{
   ui.item("manage","管理直读缓存","查看临时文件与清理残留",this::manageCache);
   ui.item("refresh","恢复默认缓存位置","仅使用内存，不写入文件",this::resetCacheFolder);
   ui.section("连接与挂载");
+  ui.item("link","切换连接方式","在家用局域网，在外用皎月连",this::switch217);
   ui.item("link","连接设置","更换硬盘、选择共享文件夹、检查目录和保存 nas.sh",this::connect);
   ui.item("cloud",Tunnel200.NATIVE?"内置皎月连":"打开皎月连","远程连接网络硬盘",this::openVpn);
   ui.item("library","游戏前端设置","添加只读目录 WanMa",this::mountInfo);

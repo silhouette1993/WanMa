@@ -16,10 +16,11 @@ public final class Setup200 extends Activity {
  int BG=0xfff6f6fb,INK=0xff21223b,MUTE=0xff626580,TEAL=0xff6248d6,EDGE=0xffd4d0ed,WHITE=0xffffffff,SOFT=0xfff5f4fc;
  boolean dark,confirmed,pickingFolder;
  Second200 second;
+ final Motion217 surface217=new Motion217();
  protected void onStart(){super.onStart();if(second==null)second=new Second200(this);second.start();}
  protected void onStop(){if(second!=null)second.stop();confirmed=false;super.onStop();}
  void setReady(boolean ready){confirmed=ready;if(second!=null)second.sync();}
- boolean remote;
+ boolean remote,prime217,hasScript217,mapped217;
  LinearLayout page,body;
  TextView note;
  EditText host,share,user,pass;
@@ -119,6 +120,7 @@ public final class Setup200 extends Activity {
   v.setBackground(Style206.control(this,SOFT,EDGE,WHITE));return put(l,v,4);
  }
  void screen(int which,String title,String detail,boolean two){
+  int motion=page==null?0:which==0?-1:1;
   state=which;if(which!=2)pickingFolder=false;if(second!=null)second.sync();ScrollView scroll=new ScrollView(this);scroll.setBackground(Style206.paper(dark));scroll.setFillViewport(true);
   LinearLayout container=column();container.setGravity(Gravity.CENTER_HORIZONTAL);scroll.addView(container);
   // The window decor already fits system bars. Measure within the actual control window.
@@ -150,7 +152,7 @@ public final class Setup200 extends Activity {
    }
   };
   body.setOrientation(wide()&&two?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);put(page,body,0);
-  setContentView(scroll);page.requestFocus();
+  surface217.show(this,scroll,motion);page.requestFocus();
   LinearLayout controls=body;
   scroll.post(()->{if(controls==body&&!scroll.isInTouchMode()&&page.isFocused())controls.requestFocus(View.FOCUS_DOWN);});
  }
@@ -168,7 +170,11 @@ public final class Setup200 extends Activity {
   getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
   if(!dark)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   home();
-  if(getIntent().getBooleanExtra("refresh208",false)&&Hub.get(this)!=null)refresh(Hub.get(this));
+  Hub init=Hub.get(this);
+  if(init!=null){
+   if(getIntent().getBooleanExtra("refresh208",false))refresh(init);
+   else if(getIntent().getBooleanExtra("route217",false))routes(init);
+  }
  }
  protected void onDestroy(){if(pass!=null)pass.setText("");io.shutdownNow();super.onDestroy();}
  @Override public void finish(){super.finish();Entry204.afterClose(this);}
@@ -181,10 +187,11 @@ public final class Setup200 extends Activity {
  }
  public void onBackPressed(){if(busy){say("正在处理，请稍候");return;}if(state==0)finish();else home();}
  void home(){
+  if(pass!=null)pass.setText("");prime217=false;hasScript217=false;mapped217=false;confirmed=false;
   candidate=null;script=null;exportTarget=null;previousId=null;linkButton=null;pass=null;host=null;share=null;user=null;
   Hub h=Hub.get(this);
   if(h==null){
-   screen(0,"想在哪儿玩？","把网络硬盘的 SMB 共享映射成本地目录，供各类游戏前端读取。",true);
+   screen(0,"想在哪儿玩？","首次大规模扫描建议在家用局域网。先连接硬盘，再选择能看到各平台的那一层。",true);
    LinearLayout l=card("在家玩");
    text(l,"掌机和网络硬盘连着同一个路由器。填硬盘地址和账号，登录后从列表选文件夹。",15,MUTE,false);
    button(l,"连接家里的硬盘",true,()->{remote=false;form(null);});
@@ -195,27 +202,73 @@ public final class Setup200 extends Activity {
    text(page,"首次使用需要开启网络硬盘的文件共享（SMB）。映射到本地需要系统支持以管理员身份运行脚本（Root）。",14,MUTE,false);
    return;
   }
-  screen(0,"我的游戏库","直接下载或打开游戏，无需运行脚本。使用 WanMa 映射才需要 Root。",true);
-  LinearLayout a=card("01   游戏存放位置");
-  text(a,Tunnel200.NATIVE?"在外玩先连接皎月连，看到连接成功后再返回。":"远程访问请先通过官方皎月连连接 NAS。局域网可跳过。",14,MUTE,false);
-  linkButton=button(a,Tunnel200.NATIVE?"内置皎月连":"打开皎月连",false,()->{try{openLink216();}catch(Exception e){say("请先安装官方皎月连客户端");}});
-  text(a,h.login.share+"  /  "+h.base,16,INK,true);button(a,"浏览游戏库",true,()->browse(h,false));
-  button(a,"更换硬盘或文件夹",false,()->new Dialog211(this).setTitle("选择连接方式").setItems(new String[]{"在家玩 · 同一个路由器","在外玩 · 先连好皎月连"},(dialog,which)->{remote=which==1;if(remote&&Tunnel200.NATIVE&&Tunnel200.peer(this).isEmpty()){say("请先连接皎月连");return;}form(h);}).show());
-  LinearLayout b=card("02   在前端添加本地目录");
-  text(b,"开机后先连好网络，再用系统的 Root 脚本入口运行 nas.sh。第一次使用，请在常用的游戏前端里添加内部存储下的 WanMa。",14,MUTE,false);
-  {   SharedPreferences paths=Hub.prefs(this);
-   String last=paths.getInt("scriptVersion",0)==Tools200.VERSION&&paths.getLong("scriptInstall",-1)==installedAt()?paths.getString("lastScript",""):"";
-   if(last.isEmpty())text(b,"还没有本版本的下载记录。升级后请重新保存脚本。",14,MUTE,false);
-   if(!last.isEmpty())text(b,"启动脚本位置\n"+last,14,TEAL,true);
-   save211=button(b,"保存启动脚本 nas.sh",true,()->build(h,false));
-   LinearLayout r=row(b);button(r,"检查游戏目录",false,()->check(h));button(r,"刷新平台",false,()->refresh(h));
-   button(b,"复制本地目录路径",false,()->{
-    getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("本地目录",Path204.ABS));say("已复制 "+Path204.ABS);
-   });
-   button(b,"忘记这块网络硬盘",false,()->forget());
-  }
+  SharedPreferences paths=Hub.prefs(this);
+  String last=paths.getInt("scriptVersion",0)==Tools200.VERSION&&paths.getLong("scriptInstall",-1)==installedAt()?paths.getString("lastScript",""):"";
+  mapped217=MountAccess.consistent(this,h);hasScript217=!last.isEmpty();
+  screen(0,"我的游戏库",mapped217?"本机已有 WanMa。首次扫描建议使用局域网，先试一个小平台。":
+   hasScript217?"脚本已保存。开机先选连接方式，连好后运行一次原脚本。":"升级或重装后，请重新保存本机脚本。浏览和下载无需 Root。",true);
+  LinearLayout a=card("01   连接方式");
+  text(a,mode(h)+"   ·   "+h.login.share+" / "+h.base,15,INK,true);
+  button(a,"切换连接方式",true,()->routes(h));
+  linkButton=button(a,Tunnel200.NATIVE?"内置皎月连":"打开皎月连",false,this::openRemote);
+  button(a,"更换硬盘或文件夹",false,()->{remote=Route217.remote(h);form(h);});
+  button(a,"浏览游戏库",false,()->browse(h,false));
+  LinearLayout b=card("02   前端读取 WanMa");
+  text(b,"首次扫描可能很慢。请先用局域网，在前端选 WanMa 下的一个小平台。",14,MUTE,false);
+  if(hasScript217)text(b,"当前脚本   "+last,13,TEAL,true);
+  if(!hasScript217)save211=button(b,"保存启动脚本 nas.sh",true,()->build(h,false));
+  button(b,mapped217?"首次扫描准备":"检查游戏目录",true,()->{if(mapped217)platforms(h,true);else check(h);});
+  LinearLayout r=row(b);button(r,"增删后刷新",false,()->refresh(h));button(r,"脚本怎么用",false,this::instructions);
+  if(hasScript217)save211=button(b,"重新保存 nas.sh",false,()->build(h,false));
+  button(b,"复制本地目录路径",false,()->{
+   getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("本地目录",Path204.ABS));say("已复制 "+Path204.ABS);
+  });
   button(a,"返回游戏库",false,this::finish);
-  text(page,"WanMa 只读，请把存档放在模拟器的本地文件夹。升级、更换目录或重装后请重新保存脚本。",13,MUTE,false);
+  button(a,"忘记这块网络硬盘",false,()->forget());
+  text(page,"WanMa 只读，存档请放在本机其他目录。浏览和下载无需运行脚本。",13,MUTE,false);
+ }
+ String mode(Hub h){return Route217.remote(h)?"皎月连":h.id.startsWith("lan-")&&!Tunnel200.NATIVE&&!h.id.contains("~")?"已保存地址":"局域网";}
+ void instructions(){
+  new Dialog211(this).setTitle("生成一次，每次开机运行一次").setMessage("① 先选局域网或皎月连。自动连接只负责联网，不会运行脚本。\n\n② 用系统 Root 入口运行当前 nas.sh。WanMa 已挂载就不用再运行。\n\n③ 升级、重装、换机、换硬盘或根目录、脚本丢失时重新保存。在线切换同一库成功，或只增删游戏，都不用重做。\n\n④ 首扫建议在局域网分平台进行。若已添加整个 WanMa，请勿再重复添加子目录。").setPositiveButton("知道了",null).show();
+ }
+ void openRemote(){try{openLink216();}catch(Exception e){say("请先安装官方皎月连客户端");}}
+ void routes(Hub h){
+  mapped217=MountAccess.consistent(this,h);
+  screen(4,"切换连接方式","当前使用"+mode(h)+"。更换另一块硬盘或游戏根目录，请返回连接设置。",true);
+  LinearLayout a=card("在家玩");
+  text(a,"掌机和硬盘连同一个路由器，使用硬盘的局域网 IP。首扫大库推荐。",15,MUTE,false);
+  button(a,"使用局域网",true,()->chooseRoute(h,false));
+  LinearLayout b=card("在外玩");
+  text(b,"先连好皎月连，再切到同一台硬盘。自动连接不等于自动挂载。",15,MUTE,false);
+  button(b,Tunnel200.NATIVE?"管理皎月连":"打开皎月连",false,this::openRemote);
+  button(b,"使用皎月连",true,()->chooseRoute(h,true));
+  text(page,mapped217&&!Tunnel200.NATIVE?"外部 VPN 的路由由系统管理。换到外部 VPN 请在运行脚本前操作。":mapped217?"在线切换前请退出游戏、扫描和下载，保持原连接可用。核对为同一硬盘和目录后，原脚本、缓存与目录继续用。":"还没挂载时可直接改选，重新验证硬盘并生成新脚本。请使用最新保存的那份。",14,MUTE,false);
+  button(page,"返回连接设置",false,this::home);
+ }
+ void chooseRoute(Hub h,boolean out){
+  remote=out;
+  if(out&&Tunnel200.NATIVE&&Tunnel200.peer(this).isEmpty()){say("请先点「管理皎月连」，连接已保存的 NAS 后返回。");return;}
+  if(!Mounted.live()){if(Route217.remote(h)==out&&(Tunnel200.NATIVE||out)&&(!out||!Tunnel200.NATIVE||Tunnel200.matches(this,h.id,h.login.host))){home();say("当前已经选择此连接方式。需要改地址，请选「更换硬盘或文件夹」。");return;}form(h);return;}
+  if(!MountAccess.consistent(this,h)){say("无法确认当前挂载，请先检查游戏目录。");return;}
+  if(out&&!Tunnel200.NATIVE){say("外部 VPN 的路由由系统管理，请在运行脚本前切换，或使用内置版。");return;}
+  screen(4,out?"切换到皎月连":"切换到局域网","仅限同一台硬盘、同一账号和原文件夹。请保留当前连接。",false);
+  LinearLayout a=card("核对目标地址");
+  final EditText addr=edit(a,"目标硬盘 IP（默认端口 445）","填写自己确认的局域网 IP",false);
+  if(out){addr.setText(Tunnel200.peer(this)+":445");addr.setEnabled(false);}
+  text(a,"退出游戏和扫描，确认地址可信后继续。无需重启或重跑脚本。",14,MUTE,false);
+  button(a,"核对并切换",true,()->{
+   try{
+    String dest=Path204.resolve(addr.getText().toString(),"");
+    if(dest.contains("/")||!Route217.privateIp(dest.split(":")[0])){say("请只填写内网 IP 和可选端口");return;}
+    if(dest.split(":")[0].equals(h.login.host)){say("已经是这个地址，不需要切换。");return;}
+    new Dialog211(this).setTitle("确认是同一台硬盘？").setMessage("目标   "+dest+"\n将使用已保存的硬盘登录验证此地址。请先确认地址可信，核对通过后同时更改本次和下次连接。")
+    .setNegativeButton("取消",null).setPositiveButton("确认切换",(d,w)->task("正在核对硬盘和文件夹…","未能切换，请检查原连接和新地址",()->{
+     Route217.change(this,h,dest,out);
+     return ()->{home();say("已切换。前端目录不变，不用重跑脚本。");};
+    })).show();
+   }catch(Exception e){say(Path204.explain(e,"请检查 IP 和端口"));}
+  });
+  button(a,"返回",false,()->routes(h));
  }
  void forget(){
   if(Mounted.live()){say("请在下次开机运行脚本前清除设置");return;}
@@ -223,8 +276,8 @@ public final class Setup200 extends Activity {
    .setPositiveButton("清除",(d,w)->{try{if(Transfer.running||NasProvider.reading())throw new IOException();Hub.set(this,null);Hub.prefs(this).edit().remove("lastScript").apply();home();}catch(Exception e){say("清除失败");}}).setNegativeButton("取消",null).show();
  }
  void form(Hub old){
-  if(Mounted.live()){say("当前正在使用游戏库，请下次开机在运行脚本前更改");return;}
-  screen(1,"连接网络硬盘","仅连接你信任的服务器。下一步将读取共享目录。",true);
+  if(Mounted.live()){say("换另一块硬盘或根目录请在下次挂载前操作。同一台硬盘请用「切换连接方式」。");return;}
+  screen(1,remote?"皎月连 · 硬盘登录":"局域网 · 硬盘登录","请填硬盘的共享账号。连接后从列表选共享，再进入能看到各平台的那一层。",true);
   LinearLayout a=card("01   共享位置");
   String peer=remote?Tunnel200.peer(this):"";
   host=edit(a,"硬盘地址","例如 192.0.2.20",false);
@@ -237,7 +290,7 @@ public final class Setup200 extends Activity {
   put(a,manual,4);manual.setVisibility(View.GONE);
   share=edit(manual,"共享名或完整路径","例如 Games 或 Games/Roms",false);
   text(manual,"支持 SMB 和 Windows 网络路径。收起后改为从列表选择。",13,MUTE,false);
-  if(old!=null&&old.id.startsWith("vpn-")==remote)host.setText(old.login.host+":"+old.login.port);
+  if(old!=null&&Route217.remote(old)==remote)host.setText(old.login.host+":"+old.login.port);
   if(!peer.isEmpty())host.setText(peer+":445");
   if(remote&&Tunnel200.NATIVE)text(a,peer.isEmpty()?"未检测到已握手的内置隧道。远程使用请先返回连接。":"已填入皎月连分配的 NAS 地址。",13,TEAL,false);
   if(!remote)text(a,"在硬盘管理应用的网络设置中查看地址。共享端口默认 445，改过时在地址后加 :端口。",13,MUTE,false);
@@ -258,7 +311,7 @@ public final class Setup200 extends Activity {
    String addr=choose?resolved+"/_":resolved;
    NetShare.Address target=NetShare.parse(addr);
    if(remote&&Tunnel200.NATIVE&&(!target.host.equals(Tunnel200.peer(this))||target.port!=445)){say("请使用远程连接成功后自动填入的地址和端口");return;}
-   String id=remote&&Tunnel200.NATIVE?Tunnel200.profileId(this):"lan-"+UUID.randomUUID();
+   String id=Route217.token(this,remote);
    if(id.isEmpty()){say("连接已变化，请先重新连接选定的硬盘");return;}
    Hub h=new Hub(addr,name,secret,id,true);
    if(!choose){browse(h,true);return;}
@@ -290,7 +343,7 @@ public final class Setup200 extends Activity {
     if(picking&&!h.base.isEmpty()){
      int count=0;for(NetShare.Entry e:entries)if(e.directory&&Plan200.part(e.name))count++;
      final int folders=count;
-     text(l,folders>0?"当前有 "+folders+" 个子文件夹。请确认这里能看到各个平台。":"没有子文件夹。如果这里只能看到游戏文件，请返回上一级。",14,MUTE,false);
+     text(l,folders>0?"这里有 "+folders+" 个子文件夹。看到 GB、GBA 等平台并排时就选这里，不必再进入单个平台。":"没有子文件夹。如果这里只能看到游戏文件，请返回上一级。",14,MUTE,false);
      button(l,"选这里，生成启动脚本",true,()->{
       if(folders>0){build(h,true);return;}
       new Dialog211(this).setTitle("确认选择这一层？").setMessage("这里没有平台文件夹，刷新平台列表会是空的。仍要继续吗？").setNegativeButton("重新选择",null).setPositiveButton("继续",(d,w)->build(h,true)).show();
@@ -332,6 +385,7 @@ public final class Setup200 extends Activity {
  }
  void turnPage(LinearLayout list,Hub h,boolean picking,List<NetShare.Entry> shown,int start){
   directoryPage(list,h,picking,shown,start);
+  Motion217.enter(list,2);
   list.post(()->{
    if(!list.isAttachedToWindow())return;
    if(!list.isInTouchMode())list.requestFocus(View.FOCUS_DOWN);
@@ -380,7 +434,7 @@ public final class Setup200 extends Activity {
    if(Build.VERSION.SDK_INT>=29)try{auto=Downloads203.write(this,data);}catch(Exception unavailable){}
    if(auto!=null){
     final String file=auto;commitExport(h,save,oldId,file);
-    return ()->{home();new Dialog211(this).setTitle("启动脚本已保存并校验").setMessage(file+"\n\n下载或直接打开游戏，请点「返回游戏库」。需要映射时，再用系统的 Root 脚本入口运行上面的文件，在前端添加内部存储下的 WanMa。存档请选择机身目录。").setPositiveButton("知道了",null).show();};
+    return ()->{home();new Dialog211(this).setTitle("启动脚本已保存并校验").setMessage(file+"\n\n每次开机联网后，以 Root 身份运行一次上面的文件。平时无需重新生成。首次扫描可能很慢，请先在局域网用一个小平台测试，再分批添加。").setPositiveButton("知道了",null).show();};
    }
    return ()->{script=finalData;exportTarget=h;previousId=oldId;exportReplace=save;
     try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"nas.sh"),200);}
@@ -400,13 +454,13 @@ public final class Setup200 extends Activity {
    try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){stream.write(content);}
    try(InputStream in=getContentResolver().openInputStream(uri)){if(!Plan200.hash(in).equals(Plan200.hash(new ByteArrayInputStream(content))))throw new IOException();}
    commitExport(target,replace,oldId,"系统文件选择器中选定的位置");
-   return ()->{home();new Dialog211(this).setTitle("脚本已保存并校验").setMessage("连上硬盘后，在系统中选择以 Root 身份运行刚保存的脚本。在游戏前端首次添加来源请选择内部存储下的 WanMa。存档请放在本机。").setPositiveButton("知道了",null).show();};
+   return ()->{home();new Dialog211(this).setTitle("脚本已保存并校验").setMessage("每次开机连好硬盘，以 Root 身份运行一次当前脚本。首扫建议在局域网分批添加 WanMa 下的平台。").setPositiveButton("知道了",null).show();};
   });
  }
  void check(Hub h){
   setReady(false);task("正在检查游戏文件夹…","找不到本机游戏文件夹，请先连接硬盘并运行启动脚本",()->{
    if(MountProvider.command(h,6,null)!=0)throw new IOException();
-   boolean visible=Mounted.live();return ()->{setReady(visible);say(visible?"已连上游戏库，文件夹已更新":"能读取硬盘，暂时看不到本机游戏文件夹");};
+   boolean visible=Mounted.live();return ()->{if(visible)home();setReady(visible);say(visible?"已连上游戏库，文件夹已更新":"能读取硬盘，暂时看不到本机游戏文件夹");};
   });
  }
  void styleCheck(CheckBox b){
@@ -414,28 +468,39 @@ public final class Setup200 extends Activity {
   b.setButtonTintList(android.content.res.ColorStateList.valueOf(TEAL));
   b.setBackground(Style206.control(this,SOFT,EDGE,WHITE));b.setFocusable(true);
  }
- void refresh(Hub h){
-  task("读取平台目录…","无法读取平台，请检查网络并确认已运行启动脚本",()->{
+ void refresh(Hub h){platforms(h,false);}
+ void platforms(Hub h,boolean prime){
+  if(!MountAccess.consistent(this,h)){say("还没有可用的 WanMa，请先连好硬盘并运行本机脚本。");return;}
+  task("正在读取平台列表…","无法读取平台，请检查网络和启动脚本",()->{
    guard(h);if(MountProvider.command(h,6,null)!=0)throw new IOException();
-   List<String> dirs=new ArrayList<>();try(NetShare s=h.login.open()){for(NetShare.Entry e:s.list(h.base))if(e.directory)dirs.add(e.name);}
+   List<String> dirs=new ArrayList<>();try(NetShare s=h.login.open()){for(NetShare.Entry e:s.list(h.base))if(e.directory&&Plan200.part(e.name))dirs.add(e.name);}
    Collections.sort(dirs);return ()->{
-    setReady(Mounted.live());screen(3,"刷新平台","只更新勾选的平台。完成后在游戏前端重新扫描对应来源。",false);
-    LinearLayout l=card("已发现 "+dirs.size()+" 个平台");ArrayList<String> selected=new ArrayList<>();
+    prime217=prime;setReady(Mounted.live());screen(3,prime?"首次扫描准备":"增删后刷新",prime?
+    "建议在局域网只勾一个较小的平台。先读取这一层的文件名，完成后再到游戏前端扫描。":
+    "新增、删除或改名后，勾选改过的平台，可多选。移除整个平台后请在前端复扫原来源。",false);
+    LinearLayout l=card("可选平台   ·   "+dirs.size());ArrayList<String> selected=new ArrayList<>();
+    text(l,prime?"例如先选 GB。这里只准备目录，不会下载游戏或自动让前端收录。":"例如 GBA 和 PS2 都加了游戏，就勾这两个。只改一个，不必刷新全库。",14,MUTE,false);
+    Button go=button(l,prime?"准备选中平台":"刷新选中平台",true,()->{if(selected.isEmpty())say("请先勾选平台");else runRefresh(h,new ArrayList<>(selected),prime);});
     for(String name:dirs){
-      CheckBox b=new CheckBox(this);b.setText(name);b.setTextColor(INK);styleCheck(b);put(l,b,7);
-     b.setOnCheckedChangeListener((v,on)->{if(on)selected.add(name);else selected.remove(name);});
+     CheckBox b=new CheckBox(this);b.setText(name);b.setTextColor(INK);styleCheck(b);put(l,b,7);
+     b.setOnCheckedChangeListener((v,on)->{b.setText(on?"已选   ·   "+name:name);b.setTextColor(on?TEAL:INK);if(on)selected.add(name);else selected.remove(name);go.setText((prime?"准备选中平台":"刷新选中平台")+"  ·  "+selected.size());});
     }
-    button(l,"刷新选中平台",true,()->{if(selected.isEmpty())say("请先选择平台");else runRefresh(h,new ArrayList<>(selected));});
-    button(l,"刷新全部平台",false,()->runRefresh(h,new ArrayList<>()));button(l,"返回",false,this::home);
+    if(dirs.size()>4)button(l,prime?"开始准备":"开始刷新",true,go::performClick);
+    if(!prime)button(l,"刷新全部平台",false,()->new Dialog211(this).setTitle("刷新整个游戏库？").setMessage("将逐层读取所有目录，大库可能耗时较长。建议在局域网进行。").setPositiveButton("刷新全部",(d,w)->runRefresh(h,new ArrayList<>(),false)).setNegativeButton("取消",null).show());
+    button(l,"返回",false,this::home);
    };
   });
  }
- void runRefresh(Hub h,List<String> items){
-  task("正在刷新挂载目录…","刷新未完成，请检查网络和游戏文件夹",()->{
-   int n=0;if(items.isEmpty()){if(MountProvider.command(h,0,null)!=0)throw new IOException();}
-   else for(String item:items)if(MountProvider.command(h,7,item)==0)n++;
-   String tip=items.isEmpty()?"全部目录刷新完成":"已刷新 "+n+" / "+items.size()+" 个平台";
-   return ()->{home();say(tip+"，请在游戏前端重新扫描");};
+ void runRefresh(Hub h,List<String> items,boolean prime){
+  task(prime?"正在读取平台目录…":"正在更新 WanMa…","目录更新未完成，请检查连接，分批重试",()->{
+   long start=SystemClock.elapsedRealtime();
+   guard(h);if(!MountAccess.consistent(this,h))throw new IOException();
+   int n=0;if(items.isEmpty()){if(prime||MountProvider.command(h,0,null)!=0)throw new IOException();}
+   else n=Route217.batch(h,items,prime);
+   String tip=items.isEmpty()?"全部目录已刷新":(prime?"已准备 ":"已刷新 ")+n+" / "+items.size()+" 个平台";
+   String elapsed=String.format(Locale.ROOT,"目录耗时 %.1f 秒",(SystemClock.elapsedRealtime()-start)/1000.0);
+   boolean ok=n==items.size();
+   return ()->{home();setReady(ok);new Dialog211(this).setTitle(tip).setMessage(elapsed+"\n\n"+(!ok?"部分平台没有更新。请核对网络和目录，分批重试。":prime?"现在到游戏前端，选择内部存储 / WanMa 下对应的平台扫描。若已添加整个 WanMa，请复扫原来源，避免重复添加。":"现在到游戏前端重新扫描对应来源。这里不改动硬盘上的游戏。")).setPositiveButton("知道了",null).show();};
   });
  }
 }

@@ -47,7 +47,14 @@ public class MountProvider extends ContentProvider {
    try{
     if(extras==null||arg==null||!arg.matches("[a-f0-9]{64}"))return result;
     Hub h=Hub.stored(getContext());
-    if(h==null||!h.id.matches("vpn-206-[a-f0-9]{64}-[a-f0-9]{32}")||
+    // A saved native connection may be brought up alongside LAN. The LAN
+    // mount stays untouched until a separate user-confirmed identity check.
+    if(h!=null&&h.id.startsWith("lan-")&&!Transfer.running&&!Portable208.changing&&
+       ("WanMa-"+Plan200.key(h.id)).equals(Mounted.current())&&Mounted.current().equals(extras.getString("mount"))&&
+       !h.login.host.equals(extras.getString("address",""))&&Route217.running(h)){
+       result.putBoolean("ready",true);return result;
+    }
+    if(h==null||!h.id.matches("vpn-206-[a-f0-9]{64}-[a-f0-9]{32}(~[a-f0-9]{64})?")||
        !h.id.startsWith("vpn-206-"+arg+"-")||h.login.port!=445||Transfer.running)return result;
     String expected="WanMa-"+Plan200.key(h.id);
     if(!expected.equals(extras.getString("mount"))||!expected.equals(Mounted.current()))return result;

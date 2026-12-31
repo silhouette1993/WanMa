@@ -64,6 +64,8 @@ final class Second200 implements DisplayManager.DisplayListener {
    final Setup200 host;
    int link;
    final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+   Bitmap backdrop;
+   String lastArt="";
    boolean darkPaper=night();
    android.graphics.drawable.Drawable paper=Style206.paper(darkPaper);
    boolean night(){return (getResources().getConfiguration().uiMode&48)==32;}
@@ -150,17 +152,31 @@ final class Second200 implements DisplayManager.DisplayListener {
      values=new String[]{link==0?"待登录":link==6?"处理中":link==2?"待确认":"已登录",link==4||link==5?"已连接":link==3?"连接中":link==2?"已选择":"待选择",link==4?"可访问":link==5?"待检查":"待连接"};
     }else{
      boolean saved=Hub.current!=null,live=host.confirmed;
-     title=new String[]{"想在哪儿玩？","连接网络硬盘","选择游戏文件夹","刷新游戏平台"}[host.state];
-     if(saved&&host.state==0)title=live?"游戏库已连接":"游戏库已保存";
-     if(host.state==2&&!host.pickingFolder)title="浏览游戏库";
-     hint=new String[]{saved?(live?"在游戏前端里添加本地目录 WanMa。":"连接网络后，运行保存好的启动脚本。"):"在家直接连，出门用皎月连。","请在下屏填写硬盘地址和账号。",host.pickingFolder?"选择包含各个平台的文件夹。":"在下屏查看游戏目录。","刷新后在游戏前端里重新扫描。"}[host.state];
-     keys=new String[]{"网络硬盘","游戏文件夹","本地目录"};
-     values=new String[]{live||host.state==2?"已连接":host.state==1?"填写中":saved?"已保存":"待连接",host.pickingFolder?"选择中":host.state==1?"待选择":saved?"已选择":"待选择",live?"已就绪":"待检查"};
+     int step=host.state;
+     title=new String[]{"先选连接方式","登录共享硬盘","选平台的上一级","只刷新改过的平台","换网络，保留游戏库"}[step];
+     hint=new String[]{"在家用局域网，在外先连皎月连。","用硬盘账号登录，再选共享文件夹。","看到 GB、GBA 并排时，选这里。","可多选，完成后在前端复扫。","请先退出游戏、下载和扫描。"}[step];
+     if(step==0&&saved){
+      title=host.mapped217?"在前端添加游戏目录":host.hasScript217?"运行一次 nas.sh":"保存本机脚本";
+      hint=host.mapped217?"先试 WanMa 下的一个小平台。":host.hasScript217?"每次开机联网后，用 Root 入口运行。":"升级后重新保存，再用系统入口运行。";
+     }
+     if(step==2&&!host.pickingFolder){title="浏览游戏库";hint="在下屏查看游戏目录。";}
+     if(step==3&&host.prime217){title="分批准备首次扫描";hint="先勾一个小平台，只准备文件列表。";}
+     keys=new String[]{"连接硬盘","选择目录","前端读取"};
+     values=new String[]{live||step==2?"已连接":step==1?"填写中":saved?"已保存":"待连接",host.pickingFolder?"选择中":step==1?"待选择":saved?"已选择":"待选择",live?"已就绪":host.mapped217?"已挂载":host.hasScript217?"待运行":"待设置"};
     }
     boolean online=host==null?link==4:host.confirmed;
-    String tag=host==null?"皎月连":new String[]{"网络硬盘","文件共享  ·  SMB","游戏目录","平台管理"}[host.state];
+    String tag=host==null?"皎月连":new String[]{"网络硬盘","文件共享  ·  SMB","游戏目录","平台管理","连接方式"}[host.state];
     String code=host==null?"VPN":host.state==1?"SMB":host.state==2?"ROM":host.state==3?"SYNC":"NAS";
-    landscape(c,code,online);
+    // Static pixel art is expensive to redraw on every display and state callback.
+    String art=code+online;
+    if(backdrop==null||!lastArt.equals(art)){
+     if(backdrop==null)backdrop=Bitmap.createBitmap(1332,381,Bitmap.Config.ARGB_8888);
+     backdrop.eraseColor(Color.TRANSPARENT);
+     Canvas layer=new Canvas(backdrop);layer.scale(1.5f,1.5f);layer.translate(-36,-92);
+     landscape(layer,code,online);lastArt=art;
+    }
+    p.setColor(Color.WHITE);p.setFilterBitmap(true);
+    c.drawBitmap(backdrop,null,new RectF(36,92,924,346),p);
     text(c,tag,73,146,21,0xff9aefea,false);text(c,title,71,206,43,Color.WHITE,false);
     p.setTypeface(Typeface.DEFAULT);p.setTextSize(21);
     int size=Math.min(21,(int)(21*420/Math.max(1,p.measureText(hint))));
@@ -181,7 +197,10 @@ final class Second200 implements DisplayManager.DisplayListener {
     rect(c,36,467,888,1,0,dark?0xff474361:0xffd4cfe8);
     String foot=host==null?"皎月连负责连回家，访问共享文件夹还需要硬盘账号。":
       host.state==1?"默认端口 445，登录后从共享列表选择文件夹。":
-      host.state==3?"刷新只更新目录，不会改动硬盘上的游戏。":
+      host.state==3&&!host.prime217?"更新 WanMa 的目录后，还要在前端复扫。不必重新生成脚本。":
+      host.state==4?"开机自动连接只负责联网。运行脚本前可以更换连接方式。":
+      host.state==2&&host.pickingFolder?"请选择游戏库根目录。存档放在本机，WanMa 只读。":
+      host.state==0||host.prime217?"首次扫描可能很慢。大库建议在局域网分平台扫描，避免重复添加父子目录。":
       "内部存储 / WanMa   ·   游戏目录只读，请把存档保存在本机。";
     text(c,foot,38,500,19,sub,false);
    }

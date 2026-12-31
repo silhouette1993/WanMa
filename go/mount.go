@@ -167,11 +167,121 @@ func cache208(c *net.UnixConn, op byte, uid uint32, prefix string) int32 {
 	}
 	return -3
 }
+
+type address217 struct {
+	host string
+	port int
+	vpn  bool
+}
+
+// Single-threaded serve() owns both the active route and all refreshes.
+var active217 address217
+
+func endpoint217(host string, port int) bool {
+	ip := net.ParseIP(host)
+	return ip != nil && ip.To4() != nil && ip.IsPrivate() && host == ip.String() && port > 0 && port <= 65535
+}
+func change217(c *net.UnixConn, uid uint32, prefix string, op byte) byte {
+	var req struct {
+		From, To   string
+		Port, Next int
+		VPN, Bind  bool
+	}
+	var n uint16
+	if binary.Read(c, binary.BigEndian, &n) != nil || n == 0 || n > 640 {
+		return 22
+	}
+	buf := make([]byte, n)
+	if _, e := io.ReadFull(c, buf); e != nil || json.Unmarshal(buf, &req) != nil {
+		return 22
+	}
+	if active217 != (address217{req.From, req.Port, req.VPN}) {
+		return 21
+	}
+	if op == 12 {
+		return 0
+	}
+	if !endpoint217(req.From, req.Port) || !endpoint217(req.To, req.Next) || req.From == req.To || req.Bind && req.Next != 445 {
+		return 22
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 16*time.Second)
+	defer cancel()
+	plan, err := smb.Prepare217(ctx, req.To, req.Next, int(uid), req.Bind, func() bool {
+		c.SetDeadline(time.Now().Add(6 * time.Second))
+		if _, e := c.Write([]byte{1}); e != nil {
+			return false
+		}
+		var ack [1]byte
+		_, e := io.ReadFull(c, ack[:])
+		return e == nil && ack[0] == 2
+	})
+	if err != nil {
+		return 24
+	}
+	root := strings.TrimSuffix(prefix, "/")
+	err = vfs.Route217(plan, root, req.From, strconv.Itoa(req.Port), req.To, strconv.Itoa(req.Next), strings.SplitN(root, "/", 2)[0])
+	if err != nil {
+		if strings.Contains(err.Error(), "busy") || strings.Contains(err.Error(), "in use") || strings.Contains(err.Error(), "in progress") {
+			return 25
+		}
+		return 23
+	}
+	active217 = address217{req.To, req.Next, req.Bind}
+	return 0
+}
+func batch217(c *net.UnixConn, prime bool) {
+	var n uint16
+	if binary.Read(c, binary.BigEndian, &n) != nil || n == 0 || n > 512 {
+		return
+	}
+	hashes := make([][32]byte, n)
+	if binary.Read(c, binary.BigEndian, hashes) != nil {
+		return
+	}
+	c.SetDeadline(time.Time{})
+	if !refresh("", false) {
+		return
+	}
+	entries, e := os.ReadDir(point)
+	if e != nil {
+		return
+	}
+	index := map[[32]byte]string{}
+	for _, d := range entries {
+		if d.IsDir() {
+			index[sha256.Sum256([]byte(d.Name()))] = d.Name()
+		}
+	}
+	var count uint16
+	for _, h := range hashes {
+		name, ok := index[h]
+		if !ok {
+			continue
+		}
+		delete(index, h)
+		if refresh(name, !prime) || (!prime && verifiedEmpty(name)) {
+			count++
+		}
+	}
+	c.SetWriteDeadline(time.Now().Add(time.Second))
+	_ = binary.Write(c, binary.BigEndian, count)
+}
 func control(c *net.UnixConn, key string, uid uint32, prefix string) {
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(3 * time.Second))
 	b := make([]byte, 65)
 	if _, err := io.ReadFull(c, b); err != nil || string(b[:64]) != key {
+		return
+	}
+	if b[64] == 13 || b[64] == 14 {
+		batch217(c, b[64] == 14)
+		return
+	}
+	if b[64] == 11 || b[64] == 12 {
+		c.SetDeadline(time.Now().Add(24 * time.Second))
+		status := change217(c, uid, prefix, b[64])
+		c.SetWriteDeadline(time.Now().Add(2 * time.Second))
+		c.Write([]byte{status})
 		return
 	}
 	if b[64] == 8 || b[64] == 9 {
@@ -293,6 +403,7 @@ func main() {
 	os.Setenv("DUO_EVICT", "1")
 	os.Setenv("WM_PROFILE", p.Key)
 	vfscache.Configure208(base, p.Share+"/"+p.Folder, uid)
+	active217 = address217{p.Host, p.Port, p.VPN}
 	go serve(l, uid, p.Key, p.Share+"/"+p.Folder+"/")
 	os.Args = []string{"yd", "mount2", fmt.Sprintf("yd:%s/%s", p.Share, p.Folder), point, "--config", os.DevNull, "--read-only", "--allow-other", "--uid", "1023", "--gid", "1023", "--umask", "000", "--dir-perms", "0777", "--file-perms", "0666", "--cache-dir", base, "--devname", "WanMa-" + p.Key, "--vfs-cache-mode", "full", "--vfs-cache-max-size", "10G", "--vfs-cache-max-age", "72h", "--vfs-cache-poll-interval", "5m", "--buffer-size", "128k", "--vfs-read-chunk-size", "128k", "--vfs-read-chunk-size-limit", "16M", "--dir-cache-time", "30m", "--poll-interval", "0", "--contimeout", "15s", "--timeout", "60s", "--retries", "1", "--low-level-retries", "2", "--exclude", "*.downloading", "--exclude", "*.part", "--exclude", "*.tmp", "--exclude", "*.aria2", "--exclude", "*.crdownload", "--exclude", "Thumbs.db", "--exclude", ".DS_Store"}
 	cmd.Main()

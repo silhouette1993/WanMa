@@ -46,21 +46,21 @@ func route204(host string, uid, mark int) string {
 	}
 	return m[1]
 }
-func UseSelectedTunnel204(host string, port, uid int) error {
+func planVPN217(host string, port, uid int) (*route215, error) {
 	ip := net.ParseIP(host)
 	if ip == nil || ip.To4() == nil || !ip.IsPrivate() || uid < 10000 || uid > 19999 {
-		return noVPN204
+		return nil, noVPN204
 	}
 	dev := route204(host, uid, 0)
 	if dev == "" {
-		return noVPN204
+		return nil, noVPN204
 	}
 	it, err := net.InterfaceByName(dev)
 	if err != nil {
-		return noVPN204
+		return nil, noVPN204
 	}
 	if !regexp.MustCompile("(?m)^" + regexp.QuoteMeta(host) + "(/32)? dev " + dev + " ").MatchString(ip204("route", "show", "table", dev)) {
-		return noVPN204
+		return nil, noVPN204
 	}
 	mark := 0
 	if route204(host, 0, 0) != dev {
@@ -76,10 +76,43 @@ func UseSelectedTunnel204(host string, port, uid int) error {
 			}
 		}
 		if mark == 0 || route204(host, 0, mark) != dev {
-			return noVPN204
+			return nil, noVPN204
 		}
 	}
 	next := &route215{net.JoinHostPort(host, strconv.Itoa(port)), dev, uid, it.Index, mark}
+	return next, nil
+}
+
+type routeKey217 struct{}
+type Route217 struct {
+	dest      string
+	old, next *route215
+	commit    func() bool
+}
+
+func Prepare217(ctx context.Context, host string, port, uid int, vpn bool, commit func() bool) (context.Context, error) {
+	p := &Route217{old: tunnel204.Load(), dest: net.JoinHostPort(host, strconv.Itoa(port)), commit: commit}
+	if vpn {
+		var e error
+		p.next, e = planVPN217(host, port, uid)
+		if e != nil {
+			return nil, e
+		}
+	} else {
+		// A LAN switch must actually use Wi-Fi/Ethernet, not a default VPN.
+		for _, who := range []int{0, uid} {
+			if !regexp.MustCompile(" dev (wlan|eth)[0-9]+ ").MatchString(ip204("route", "get", host, "uid", strconv.Itoa(who))) {
+				return nil, noVPN204
+			}
+		}
+	}
+	return context.WithValue(ctx, routeKey217{}, p), nil
+}
+func UseSelectedTunnel204(host string, port, uid int) error {
+	next, e := planVPN217(host, port, uid)
+	if e != nil {
+		return e
+	}
 	old := tunnel204.Load()
 	if old != nil && (old.dest != next.dest || old.uid != uid) {
 		return noVPN204
@@ -103,7 +136,7 @@ func RenewSelectedTunnel215() error {
 	return UseSelectedTunnel204(host, 445, v.uid)
 }
 func (v *route215) bindSelected204(network, addr string, raw syscall.RawConn) error {
-	if v == nil || tunnel204.Load() != v {
+	if v == nil {
 		return noVPN204
 	}
 	if addr != v.dest || network != "tcp4" {

@@ -53,11 +53,11 @@ def native(root,b,d,fetch):
     patch('cmd/mount2/mount.go',[
         ('mountOpts = &fuse.MountOptions{','mountOpts = &fuse.MountOptions{ DirectMountStrict:true, DirectMountFlags:15,'),
         ('opts = append(opts, "ro")','// DirectMountFlags already contains RDONLY, NOSUID, NODEV and NOEXEC.')])
-    patch('backend/smb/connpool.go',[
-        ('dialer := fshttp.NewDialer(ctx)','dialer := fshttp.NewDialer(ctx)\n selected215 := tunnel204.Load()\n if selected215!=nil {dialer.Control=selected215.bindSelected204}'),
-        ('type conn struct {','type conn struct {\n route215 *route215'),
-        ('return &conn{','return &conn{\n route215: selected215,'),
-        ('f.pool = f.pool[1:]','f.pool = f.pool[1:]\n if c.route215!=tunnel204.Load(){if c.conn!=nil{_ = (*c.conn).Close()}; c=nil;continue}')])
+    route=root/'go/route217'
+    for name in ('connpool.go','duo_endpoint.go','duo_switch_test.go'):
+        write(src/'backend/smb'/name,read(route/name))
+    write(src/'vfs/duo_route217.go',read(route/'vfs.go'))
+    write(src/'vfs/vfscache/duo_route217.go',read(route/'cache.go'))
     # Retain a cache lease from the first handle acquisition until the matching close.
     patch('vfs/read_write.go',[
         ('// cached file item','// cached file item\n duoRelease func()'),
@@ -70,6 +70,18 @@ def native(root,b,d,fetch):
     env=dict(os.environ,GOENV='off',GOWORK='off',GOFLAGS='',GOTOOLCHAIN='local',CGO_ENABLED='0',
         GOPROXY='https://proxy.golang.org' if fetch else 'off',GOSUMDB='sum.golang.org' if fetch else 'off',
         GOPRIVATE='',GONOPROXY='none',GONOSUMDB='none',GOMAXPROCS='4',GOTELEMETRY='off')
+    # Read the SMB server GUID that the pinned dependency already negotiates.
+    # Overlay a temporary copy. Never edit the Go module cache.
+    module='github.com/cloudsoda/go-smb2'
+    run('go','mod','download',module,cwd=src,env=env)
+    moddir=Path(subprocess.check_output(['go','list','-mod=readonly','-m','-f','{{.Dir}}',module],cwd=src,env=env,text=True).strip())
+    original=moddir/'conn.go'
+    data=once(read(original),'// copy(conn.serverGuid[:], r.ServerGuid())','copy(conn.serverGuid[:], r.ServerGuid())')
+    data=once(data,'// serverGuid        [16]byte','serverGuid        [16]byte')
+    shutil.copytree(moddir,src/'wanma_smb',copy_function=shutil.copyfile)
+    patched=src/'wanma_smb/conn.go'
+    write(patched,data+'\nfunc (c *Session) DuoServerID35() [16]byte {return c.s.conn.serverGuid}\n')
+    run('go','mod','edit','-replace='+module+'=./wanma_smb',cwd=src,env=env)
     # An optional local replacement enables relinking the LGPL dependency.
     local=os.environ.get('WANMA_SDDL_DIR')
     if local:
@@ -122,7 +134,7 @@ def library_dex(root,b,d,bt,sdk):
 
 JAVA_NAMES="""CleanupList ConsoleArt Dialog211 DirectReadGate DisplayPair100 Downloads203 Entry204 Evict31 Exports GameFile208 Hub
 LegacyRemoval LibraryDelta LocalCache MainActivity Maintenance Mounted MountProvider NasProvider NetShare Panels
-Partial32 Path204 Plan200 Portable208 Second200 Selection Setup200 StreamCache Style206 Transfer Tunnel200 UiSound Upper204""".split()
+Partial32 Path204 Plan200 Portable208 Motion217 Route217 Second200 Selection Setup200 StreamCache Style206 Transfer Tunnel200 UiSound Upper204""".split()
 ICONS="""carousel clock cloud download folder game grid heart library link list manage media pad paint refresh screen search sort""".split()
 BASE_NOTICES=['Apache-2.0.txt','bc-java.txt','mbassador.txt','slf4j.txt']
 def checked(root,name):

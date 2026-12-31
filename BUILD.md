@@ -51,7 +51,7 @@ Go 使用原版 go-smb2 模块及上游 go.sum。构建不依赖开发机上的�
 
 ## 更改依赖和重新链接
 
-本版本挂载工具静态链接了 cloudsoda/sddl。发布附件中的 `WanMa-2.0.0-DependencySources.zip` 提供该模块和 hashicorp/go-uuid 的未改动模块源文件、许可及版本信息。解开相应模块归档，修改源码后，将环境变量 `WANMA_SDDL_DIR` 指向包含该模块 go.mod 的目录，再执行上述构建命令。重新构建的工具会随 APK 一起打包并重新计算摘要。也可直接在构建脚本的临时模块中用 go mod edit 添加自己的替换路径。
+本版本挂载工具静态链接了 cloudsoda/sddl。发布附件中的 `WanMa-2.0.1-DependencySources.zip` 提供该模块和 hashicorp/go-uuid 的未改动模块源文件、许可及版本信息。解开相应模块归档，修改源码后，将环境变量 `WANMA_SDDL_DIR` 指向包含该模块 go.mod 的目录，再执行上述构建命令。重新构建的工具会随 APK 一起打包并重新计算摘要。也可直接在构建脚本的临时模块中用 go mod edit 添加自己的替换路径。
 
 可使用 Android Build Tools 的 apksigner 为产物签名。以下命令会交互式地提示密码。签名文件要保存在仓库以外。
 
@@ -62,3 +62,6 @@ apksigner verify --verbose out/local.apk
 ```
 
 若签名不同，请用独立测试设备安装。更换安装包后，重新生成本机脚本。不要用旧版入口运行新工具。
+
+
+2.0.1 在临时目录复制锁定的 go-smb2，启用服务端 GUID 读取，用于同库校验。go/route217 下的文件按目标包分别写入 rclone 工作树。内置版额外含授权的厂商组件，本脚本只构建标准版。

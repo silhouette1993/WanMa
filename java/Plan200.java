@@ -13,6 +13,7 @@ final class Plan200 {
   return b.toString();
  }
  static String key(String id)throws Exception{
+  if(id.matches("(?:vpn-206-[a-f0-9]{64}-[a-f0-9]{32}|lan-[a-f0-9-]{36})~[a-f0-9]{64}"))return id.substring(id.length()-64);
   return hash(new ByteArrayInputStream(id.getBytes(StandardCharsets.UTF_8)));
  }
  static String render(String template,int uid,String profile,String apk,String tool,boolean x86)throws IOException{

@@ -159,6 +159,6 @@ final class Dialog211 {
   });
   window.setLayout(width,WindowManager.LayoutParams.WRAP_CONTENT);
   if(first!=null&&!compact&&!host.isInTouchMode())first.requestFocus();
-  box.show();
+  box.show();if(DisplayPair100.duo(Build.MODEL))Motion217.enter(shell,2);
  }
 }
